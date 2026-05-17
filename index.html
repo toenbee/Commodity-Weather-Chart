@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>期货气象图 · 大宗商品产区气象监测</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+    </script>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+    </script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
+
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="top-navbar">
+        <div class="logo-section">
+            <i class="fa-solid fa-cloud-sun-rain"></i>
+            <span class="logo-text">期货气象图</span>
+            <span class="logo-subtitle">大宗商品产区气象监测平台</span>
+        </div>
+        <div class="header-info">
+            <span class="update-time" id="updateTime">
+                <i class="fa-solid fa-clock"></i> 数据更新：加载中...
+            </span>
+            <button class="btn-refresh" onclick="refreshAllData()">
+                <i class="fa-solid fa-rotate"></i> 刷新数据
+            </button>
+            <span class="data-source">
+                <i class="fa-solid fa-database"></i> 数据源：Open-Meteo
+            </span>
+        </div>
+    </header>
+
+    <!-- 主容器 -->
+    <div class="main-container">
+        <!-- 左侧面板 - 商品选择 -->
+        <aside class="left-panel" id="leftPanel">
+            <div class="panel-header">
+                <h3><i class="fa-solid fa-boxes-stacked"></i> 大宗商品</h3>
+                <button class="btn-toggle-panel" onclick="togglePanel('leftPanel')" title="折叠面板">
+                    <i class="fa-solid fa-chevron-left" id="leftPanelIcon"></i>
+                </button>
+            </div>
+            <div class="panel-content" id="leftPanelContent">
+                <!-- 商品搜索 -->
+                <div class="search-box">
+                    <input type="text" id="commoditySearch" placeholder="搜索商品..." oninput="filterCommodities()">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </div>
+                <!-- 商品分类 -->
+                <div class="commodity-categories">
+                    <div class="category-section">
+                        <h4 class="category-title">
+                            <i class="fa-solid fa-seedling"></i> 农产品
+                        </h4>
+                        <div class="commodity-list" id="agricultureList">
+                            <!-- 动态生成 -->
+                        </div>
+                    </div>
+                    <div class="category-section">
+                        <h4 class="category-title">
+                            <i class="fa-solid fa-oil-well"></i> 能源
+                        </h4>
+                        <div class="commodity-list" id="energyList">
+                            <!-- 动态生成 -->
+                        </div>
+                    </div>
+                    <div class="category-section">
+                        <h4 class="category-title">
+                            <i class="fa-solid fa-hammer"></i> 金属
+                        </h4>
+                        <div class="commodity-list" id="metalList">
+                            <!-- 动态生成 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 中间地图区域 -->
+        <main class="map-area" id="mapArea">
+            <div id="map"></div>
+            <!-- 地图上的图例 -->
+            <div class="map-legend">
+                <h4>温度图例 (°C)</h4>
+                <div class="legend-gradient"></div>
+                <div class="legend-labels">
+                    <span>-20</span><span>-10</span><span>0</span><span>10</span><span>20</span><span>30</span><span>40</span>
+                </div>
+            </div>
+            <!-- 地图控制按钮 -->
+            <div class="map-controls">
+                <button onclick="zoomToChina()" title="缩放到中国">
+                    <i class="fa-solid fa-earth-asia"></i> 全国
+                </button>
+            </div>
+            <!-- 底部预警条 -->
+            <div class="alert-bar" id="alertBar">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span id="alertText">正在加载气象预警...</span>
+            </div>
+        </main>
+
+        <!-- 右侧面板 - 详情 -->
+        <aside class="right-panel" id="rightPanel">
+            <div class="panel-header">
+                <h3><i class="fa-solid fa-chart-line"></i> 气象详情</h3>
+                <button class="btn-toggle-panel" onclick="togglePanel('rightPanel')" title="折叠面板">
+                    <i class="fa-solid fa-chevron-right" id="rightPanelIcon"></i>
+                </button>
+            </div>
+            <div class="panel-content" id="rightPanelContent">
+                <!-- 当前选中产区信息 -->
+                <div class="region-info" id="regionInfo">
+                    <div class="region-header">
+                        <h4 id="regionName">选择一个产区</h4>
+                        <span class="commodity-tag" id="commodityTag"></span>
+                    </div>
+                    <div class="region-weather-cards" id="weatherCards">
+                        <!-- 动态生成 -->
+                    </div>
+                </div>
+                <!-- 温度趋势图 -->
+                <div class="chart-container" id="tempChartContainer">
+                    <h5><i class="fa-solid fa-temperature-half"></i> 7天温度趋势</h5>
+                    <canvas id="tempChart"></canvas>
+                </div>
+                <!-- 降水趋势图 -->
+                <div class="chart-container" id="precipChartContainer">
+                    <h5><i class="fa-solid fa-droplet"></i> 7天降水趋势</h5>
+                    <canvas id="precipChart"></canvas>
+                </div>
+                <!-- 产区对比 -->
+                <div class="compare-section">
+                    <h5><i class="fa-solid fa-balance-scale"></i> 产区对比</h5>
+                    <div id="compareContent">
+                        <p class="placeholder-text">选择多个产区进行对比</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- 底部状态栏 -->
+    <footer class="status-bar">
+        <div class="status-item">
+            <span class="status-dot green"></span>
+            监测站点：<strong id="stationCount">0</strong>
+        </div>
+        <div class="status-item">
+            <span class="status-dot blue"></span>
+            数据覆盖：<strong>中国主要大宗商品产区</strong>
+        </div>
+        <div class="status-item">
+            当前数据时间：<strong id="dataTime">-</strong> UTC
+        </div>
+    </footer>
+
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
