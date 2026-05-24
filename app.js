@@ -137,7 +137,6 @@ function selectCommodity(commodity) {
 
     // 缩放至所有产区
     if (bounds.length > 0) {
-        const group = L.featureGroup(allRegions.map((r, i) => STATE.markers[`${commodity.id}_${i}`]));
         map.fitBounds(bounds, { padding: [50, 50], maxZoom: 8 });
     }
 
@@ -236,7 +235,7 @@ function selectRegion(region, commodity, weather) {
         const el = activeMarker.getElement();
         if (el) {
             el.style.filter = 'none';
-            el.style.transform = 'scale(1.3)';
+            // ✅ 使用 box-shadow + zIndex 代替 transform 缩放，避免破坏 Leaflet 定位
             el.style.zIndex = '1000';
         }
     }
@@ -668,6 +667,9 @@ function refreshAllData() {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 刷新中...';
     btn.disabled = true;
     fetchAllWeatherData().then(() => {
+        btn.innerHTML = '<i class="fa-solid fa-rotate"></i> 刷新数据';
+        btn.disabled = false;
+    }).catch(() => {
         btn.innerHTML = '<i class="fa-solid fa-rotate"></i> 刷新数据';
         btn.disabled = false;
     });
